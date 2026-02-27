@@ -319,6 +319,32 @@ public class ClientNamenodeProtocolTranslatorPB implements
       .newBuilder().build();
 
 
+  /**
+   * ThreadLocal for RPC latency simulation. When set, the value (in ms) is
+   * included in RPC requests that support sleepMs. For testing only.
+   */
+  private static final ThreadLocal<Integer> RPC_SLEEP_MS = new ThreadLocal<>();
+
+  /**
+   * Set sleep duration in ms for subsequent RPC calls in this thread.
+   * Used for latency simulation in testing. Call clearSleepMs() when done.
+   */
+  public static void setSleepMs(int sleepMs) {
+    RPC_SLEEP_MS.set(sleepMs);
+  }
+
+  /**
+   * Clear the sleep duration for this thread.
+   */
+  public static void clearSleepMs() {
+    RPC_SLEEP_MS.remove();
+  }
+
+  private static int getSleepMs() {
+    Integer v = RPC_SLEEP_MS.get();
+    return (v != null && v > 0) ? v : 0;
+  }
+
   public ClientNamenodeProtocolTranslatorPB(ClientNamenodeProtocolPB proxy) {
     rpcProxy = proxy;
   }
@@ -331,12 +357,15 @@ public class ClientNamenodeProtocolTranslatorPB implements
   @Override
   public LocatedBlocks getBlockLocations(String src, long offset, long length)
       throws IOException {
-    GetBlockLocationsRequestProto req = GetBlockLocationsRequestProto
+    GetBlockLocationsRequestProto.Builder builder = GetBlockLocationsRequestProto
         .newBuilder()
         .setSrc(src)
         .setOffset(offset)
-        .setLength(length)
-        .build();
+        .setLength(length);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    GetBlockLocationsRequestProto req = builder.build();
     GetBlockLocationsResponseProto resp = ipc(() -> rpcProxy.getBlockLocations(null,
         req));
     return resp.hasLocations() ?
@@ -377,6 +406,9 @@ public class ClientNamenodeProtocolTranslatorPB implements
     }
     builder.addAllCryptoProtocolVersion(
         PBHelperClient.convert(supportedVersions));
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
     CreateRequestProto req = builder.build();
     CreateResponseProto res = ipc(() -> rpcProxy.create(null, req));
     return res.hasFs() ? PBHelperClient.convert(res.getFs()) : null;
@@ -529,6 +561,9 @@ public class ClientNamenodeProtocolTranslatorPB implements
         .setFileId(fileId);
     if (last != null)
       req.setLast(PBHelperClient.convert(last));
+    if (getSleepMs() > 0) {
+      req.setSleepMs(getSleepMs());
+    }
     return ipc(() -> rpcProxy.complete(null, req.build())).getResult();
   }
 
@@ -543,10 +578,13 @@ public class ClientNamenodeProtocolTranslatorPB implements
 
   @Override
   public boolean rename(String src, String dst) throws IOException {
-    RenameRequestProto req = RenameRequestProto.newBuilder()
+    RenameRequestProto.Builder builder = RenameRequestProto.newBuilder()
         .setSrc(src)
-        .setDst(dst).build();
-
+        .setDst(dst);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    RenameRequestProto req = builder.build();
     return ipc(() -> rpcProxy.rename(null, req)).getResult();
   }
 
@@ -566,12 +604,15 @@ public class ClientNamenodeProtocolTranslatorPB implements
         }
       }
     }
-    Rename2RequestProto req = Rename2RequestProto.newBuilder().
-        setSrc(src).
-        setDst(dst).
-        setOverwriteDest(overwrite).
-        setMoveToTrash(toTrash).
-        build();
+    Rename2RequestProto.Builder builder = Rename2RequestProto.newBuilder()
+        .setSrc(src)
+        .setDst(dst)
+        .setOverwriteDest(overwrite)
+        .setMoveToTrash(toTrash);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    Rename2RequestProto req = builder.build();
     if (Client.isAsynchronousMode()) {
       ipc(() -> rpcProxy.rename2(null, req));
       setAsyncReturnValue();
@@ -591,8 +632,13 @@ public class ClientNamenodeProtocolTranslatorPB implements
 
   @Override
   public boolean delete(String src, boolean recursive) throws IOException {
-    DeleteRequestProto req = DeleteRequestProto.newBuilder().setSrc(src)
-        .setRecursive(recursive).build();
+    DeleteRequestProto.Builder builder = DeleteRequestProto.newBuilder()
+        .setSrc(src)
+        .setRecursive(recursive);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    DeleteRequestProto req = builder.build();
     return ipc(() -> rpcProxy.delete(null, req).getResult());
   }
 
@@ -607,6 +653,9 @@ public class ClientNamenodeProtocolTranslatorPB implements
     if (unmasked != null) {
       builder.setUnmasked(PBHelperClient.convert(unmasked));
     }
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
     MkdirsRequestProto req = builder.build();
     return ipc(() -> rpcProxy.mkdirs(null, req)).getResult();
   }
@@ -614,10 +663,14 @@ public class ClientNamenodeProtocolTranslatorPB implements
   @Override
   public DirectoryListing getListing(String src, byte[] startAfter,
       boolean needLocation) throws IOException {
-    GetListingRequestProto req = GetListingRequestProto.newBuilder()
+    GetListingRequestProto.Builder builder = GetListingRequestProto.newBuilder()
         .setSrc(src)
         .setStartAfter(ByteString.copyFrom(startAfter))
-        .setNeedLocation(needLocation).build();
+        .setNeedLocation(needLocation);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    GetListingRequestProto req = builder.build();
     GetListingResponseProto result = ipc(() -> rpcProxy.getListing(null, req));
     if (result.hasDirList()) {
       return PBHelperClient.convert(result.getDirList());
@@ -672,6 +725,9 @@ public class ClientNamenodeProtocolTranslatorPB implements
         .newBuilder().setClientName(clientName);
     if (namespaces != null && !namespaces.isEmpty()) {
       builder.addAllNamespaces(namespaces);
+    }
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
     }
     ipc(() -> rpcProxy.renewLease(null, builder.build()));
   }
@@ -814,9 +870,12 @@ public class ClientNamenodeProtocolTranslatorPB implements
 
   @Override
   public HdfsFileStatus getFileInfo(String src) throws IOException {
-    GetFileInfoRequestProto req = GetFileInfoRequestProto.newBuilder()
-        .setSrc(src)
-        .build();
+    GetFileInfoRequestProto.Builder builder = GetFileInfoRequestProto.newBuilder()
+        .setSrc(src);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    GetFileInfoRequestProto req = builder.build();
     GetFileInfoResponseProto res = ipc(() -> rpcProxy.getFileInfo(null, req));
     return res.hasFs() ? PBHelperClient.convert(res.getFs()) : null;
   }
@@ -1012,6 +1071,9 @@ public class ClientNamenodeProtocolTranslatorPB implements
     if (snapshotName != null) {
       builder.setSnapshotName(snapshotName);
     }
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
     final CreateSnapshotRequestProto req = builder.build();
     return ipc(() -> rpcProxy.createSnapshot(null, req)).getSnapshotPath();
   }
@@ -1019,39 +1081,59 @@ public class ClientNamenodeProtocolTranslatorPB implements
   @Override
   public void deleteSnapshot(String snapshotRoot, String snapshotName)
       throws IOException {
-    DeleteSnapshotRequestProto req = DeleteSnapshotRequestProto.newBuilder()
-        .setSnapshotRoot(snapshotRoot).setSnapshotName(snapshotName).build();
+    DeleteSnapshotRequestProto.Builder builder = DeleteSnapshotRequestProto.newBuilder()
+        .setSnapshotRoot(snapshotRoot).setSnapshotName(snapshotName);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    DeleteSnapshotRequestProto req = builder.build();
     ipc(() -> rpcProxy.deleteSnapshot(null, req));
   }
 
   @Override
   public void allowSnapshot(String snapshotRoot) throws IOException {
-    AllowSnapshotRequestProto req = AllowSnapshotRequestProto.newBuilder()
-        .setSnapshotRoot(snapshotRoot).build();
+    AllowSnapshotRequestProto.Builder builder = AllowSnapshotRequestProto.newBuilder()
+        .setSnapshotRoot(snapshotRoot);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    AllowSnapshotRequestProto req = builder.build();
     ipc(() -> rpcProxy.allowSnapshot(null, req));
   }
 
   @Override
   public void disallowSnapshot(String snapshotRoot) throws IOException {
-    DisallowSnapshotRequestProto req = DisallowSnapshotRequestProto
-        .newBuilder().setSnapshotRoot(snapshotRoot).build();
+    DisallowSnapshotRequestProto.Builder builder = DisallowSnapshotRequestProto
+        .newBuilder().setSnapshotRoot(snapshotRoot);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    DisallowSnapshotRequestProto req = builder.build();
     ipc(() -> rpcProxy.disallowSnapshot(null, req));
   }
 
   @Override
   public void renameSnapshot(String snapshotRoot, String snapshotOldName,
       String snapshotNewName) throws IOException {
-    RenameSnapshotRequestProto req = RenameSnapshotRequestProto.newBuilder()
+    RenameSnapshotRequestProto.Builder builder = RenameSnapshotRequestProto.newBuilder()
         .setSnapshotRoot(snapshotRoot).setSnapshotOldName(snapshotOldName)
-        .setSnapshotNewName(snapshotNewName).build();
+        .setSnapshotNewName(snapshotNewName);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    RenameSnapshotRequestProto req = builder.build();
     ipc(() -> rpcProxy.renameSnapshot(null, req));
   }
 
   @Override
   public SnapshottableDirectoryStatus[] getSnapshottableDirListing()
       throws IOException {
-    GetSnapshottableDirListingRequestProto req =
-        GetSnapshottableDirListingRequestProto.newBuilder().build();
+    GetSnapshottableDirListingRequestProto.Builder builder =
+        GetSnapshottableDirListingRequestProto.newBuilder();
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    GetSnapshottableDirListingRequestProto req = builder.build();
     GetSnapshottableDirListingResponseProto result = ipc(() -> rpcProxy
         .getSnapshottableDirListing(null, req));
 
@@ -1079,9 +1161,13 @@ public class ClientNamenodeProtocolTranslatorPB implements
   @Override
   public SnapshotDiffReport getSnapshotDiffReport(String snapshotRoot,
       String fromSnapshot, String toSnapshot) throws IOException {
-    GetSnapshotDiffReportRequestProto req = GetSnapshotDiffReportRequestProto
+    GetSnapshotDiffReportRequestProto.Builder builder = GetSnapshotDiffReportRequestProto
         .newBuilder().setSnapshotRoot(snapshotRoot)
-        .setFromSnapshot(fromSnapshot).setToSnapshot(toSnapshot).build();
+        .setFromSnapshot(fromSnapshot).setToSnapshot(toSnapshot);
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    GetSnapshotDiffReportRequestProto req = builder.build();
     GetSnapshotDiffReportResponseProto result =
         ipc(() -> rpcProxy.getSnapshotDiffReport(null, req));
 
@@ -1092,13 +1178,17 @@ public class ClientNamenodeProtocolTranslatorPB implements
   public SnapshotDiffReportListing getSnapshotDiffReportListing(
       String snapshotRoot, String fromSnapshot, String toSnapshot,
       byte[] startPath, int index) throws IOException {
-    GetSnapshotDiffReportListingRequestProto req =
+    GetSnapshotDiffReportListingRequestProto.Builder builder =
         GetSnapshotDiffReportListingRequestProto.newBuilder()
             .setSnapshotRoot(snapshotRoot).setFromSnapshot(fromSnapshot)
             .setToSnapshot(toSnapshot).setCursor(
             HdfsProtos.SnapshotDiffReportCursorProto.newBuilder()
                 .setStartPath(PBHelperClient.getByteString(startPath))
-                .setIndex(index).build()).build();
+                .setIndex(index).build());
+    if (getSleepMs() > 0) {
+      builder.setSleepMs(getSleepMs());
+    }
+    GetSnapshotDiffReportListingRequestProto req = builder.build();
     GetSnapshotDiffReportListingResponseProto result =
         ipc(() -> rpcProxy.getSnapshotDiffReportListing(null, req));
 

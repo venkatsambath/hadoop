@@ -50,6 +50,7 @@ message GetBlockLocationsRequestProto {
   required string src = 1;     // file name
   required uint64 offset = 2;  // range start offset
   required uint64 length = 3;  // range length
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message GetBlockLocationsResponseProto {
@@ -84,6 +85,7 @@ message CreateRequestProto {
   optional FsPermissionProto unmasked = 9;
   optional string ecPolicyName = 10;
   optional string storagePolicy = 11;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message CreateResponseProto {
@@ -180,6 +182,7 @@ message AddBlockRequestProto {
   optional uint64 fileId = 5 [default = 0];  // default as a bogus id
   repeated string favoredNodes = 6; //the set of datanodes to use for the block
   repeated AddBlockFlagProto flags = 7; // default to empty.
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message AddBlockResponseProto {
@@ -206,6 +209,7 @@ message CompleteRequestProto {
   required string clientName = 2;
   optional ExtendedBlockProto last = 3;
   optional uint64 fileId = 4 [default = 0];  // default to GRANDFATHER_INODE_ID
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message CompleteResponseProto {
@@ -240,6 +244,7 @@ message TruncateResponseProto {
 message RenameRequestProto {
   required string src = 1;
   required string dst = 2;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message RenameResponseProto {
@@ -252,6 +257,7 @@ message Rename2RequestProto {
   required string dst = 2;
   required bool overwriteDest = 3;
   optional bool moveToTrash = 4;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message Rename2ResponseProto { // void response
@@ -260,6 +266,7 @@ message Rename2ResponseProto { // void response
 message DeleteRequestProto {
   required string src = 1;
   required bool recursive = 2;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message DeleteResponseProto {
@@ -271,6 +278,7 @@ message MkdirsRequestProto {
   required FsPermissionProto masked = 2;
   required bool createParent = 3;
   optional FsPermissionProto unmasked = 4;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 message MkdirsResponseProto {
     required bool result = 1;
@@ -280,6 +288,7 @@ message GetListingRequestProto {
   required string src = 1;
   required bytes startAfter = 2;
   required bool needLocation = 3;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 message GetListingResponseProto {
   optional DirectoryListingProto dirList = 1;
@@ -297,7 +306,8 @@ message GetBatchedListingResponseProto {
   required bytes startAfter = 3;
 }
 
-message GetSnapshottableDirListingRequestProto { // no input parameters
+message GetSnapshottableDirListingRequestProto {
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 message GetSnapshottableDirListingResponseProto {
   optional SnapshottableDirectoryListingProto snapshottableDirList = 1;
@@ -315,6 +325,7 @@ message GetSnapshotDiffReportRequestProto {
   required string snapshotRoot = 1;
   required string fromSnapshot = 2;
   required string toSnapshot = 3;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 message GetSnapshotDiffReportResponseProto {
   required SnapshotDiffReportProto diffReport = 1;
@@ -325,6 +336,7 @@ message GetSnapshotDiffReportListingRequestProto {
   required string fromSnapshot = 2;
   required string toSnapshot = 3;
   optional SnapshotDiffReportCursorProto cursor = 4;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message GetSnapshotDiffReportListingResponseProto {
@@ -333,6 +345,7 @@ message GetSnapshotDiffReportListingResponseProto {
 message RenewLeaseRequestProto {
   required string clientName = 1;
   repeated string namespaces = 2;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message RenewLeaseResponseProto { //void response
@@ -538,6 +551,7 @@ message MetaSaveResponseProto { // void response
 
 message GetFileInfoRequestProto {
   required string src = 1;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message GetFileInfoResponseProto {
@@ -785,6 +799,7 @@ message GetDataEncryptionKeyResponseProto {
 message CreateSnapshotRequestProto {
   required string snapshotRoot = 1;
   optional string snapshotName = 2;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message CreateSnapshotResponseProto {
@@ -795,6 +810,7 @@ message RenameSnapshotRequestProto {
   required string snapshotRoot = 1;
   required string snapshotOldName = 2;
   required string snapshotNewName = 3;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message RenameSnapshotResponseProto { // void response
@@ -802,6 +818,7 @@ message RenameSnapshotResponseProto { // void response
 
 message AllowSnapshotRequestProto {
   required string snapshotRoot = 1;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message AllowSnapshotResponseProto {
@@ -809,6 +826,7 @@ message AllowSnapshotResponseProto {
 
 message DisallowSnapshotRequestProto {
   required string snapshotRoot = 1;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message DisallowSnapshotResponseProto {
@@ -817,6 +835,7 @@ message DisallowSnapshotResponseProto {
 message DeleteSnapshotRequestProto {
   required string snapshotRoot = 1;
   required string snapshotName = 2;
+  optional uint32 sleepMs = 99;  // sleep for x ms before processing (for latency simulation)
 }
 
 message DeleteSnapshotResponseProto { // void response

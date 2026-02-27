@@ -452,10 +452,66 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
     this.server = server;
   }
 
+  /**
+   * Sleep for sleepMs milliseconds if the request has sleepMs set and it is > 0.
+   * Used for RPC latency simulation in testing.
+   */
+  private static void maybeSleep(Object req) throws ServiceException {
+    try {
+      int sleepMs = 0;
+      if (req instanceof GetBlockLocationsRequestProto && ((GetBlockLocationsRequestProto) req).hasSleepMs()) {
+        sleepMs = ((GetBlockLocationsRequestProto) req).getSleepMs();
+      } else if (req instanceof RenewLeaseRequestProto && ((RenewLeaseRequestProto) req).hasSleepMs()) {
+        sleepMs = ((RenewLeaseRequestProto) req).getSleepMs();
+      } else if (req instanceof GetFileInfoRequestProto && ((GetFileInfoRequestProto) req).hasSleepMs()) {
+        sleepMs = ((GetFileInfoRequestProto) req).getSleepMs();
+      } else if (req instanceof GetListingRequestProto && ((GetListingRequestProto) req).hasSleepMs()) {
+        sleepMs = ((GetListingRequestProto) req).getSleepMs();
+      } else if (req instanceof AddBlockRequestProto && ((AddBlockRequestProto) req).hasSleepMs()) {
+        sleepMs = ((AddBlockRequestProto) req).getSleepMs();
+      } else if (req instanceof CreateRequestProto && ((CreateRequestProto) req).hasSleepMs()) {
+        sleepMs = ((CreateRequestProto) req).getSleepMs();
+      } else if (req instanceof CompleteRequestProto && ((CompleteRequestProto) req).hasSleepMs()) {
+        sleepMs = ((CompleteRequestProto) req).getSleepMs();
+      } else if (req instanceof RenameRequestProto && ((RenameRequestProto) req).hasSleepMs()) {
+        sleepMs = ((RenameRequestProto) req).getSleepMs();
+      } else if (req instanceof Rename2RequestProto && ((Rename2RequestProto) req).hasSleepMs()) {
+        sleepMs = ((Rename2RequestProto) req).getSleepMs();
+      } else if (req instanceof DeleteRequestProto && ((DeleteRequestProto) req).hasSleepMs()) {
+        sleepMs = ((DeleteRequestProto) req).getSleepMs();
+      } else if (req instanceof MkdirsRequestProto && ((MkdirsRequestProto) req).hasSleepMs()) {
+        sleepMs = ((MkdirsRequestProto) req).getSleepMs();
+      } else if (req instanceof CreateSnapshotRequestProto && ((CreateSnapshotRequestProto) req).hasSleepMs()) {
+        sleepMs = ((CreateSnapshotRequestProto) req).getSleepMs();
+      } else if (req instanceof DeleteSnapshotRequestProto && ((DeleteSnapshotRequestProto) req).hasSleepMs()) {
+        sleepMs = ((DeleteSnapshotRequestProto) req).getSleepMs();
+      } else if (req instanceof RenameSnapshotRequestProto && ((RenameSnapshotRequestProto) req).hasSleepMs()) {
+        sleepMs = ((RenameSnapshotRequestProto) req).getSleepMs();
+      } else if (req instanceof AllowSnapshotRequestProto && ((AllowSnapshotRequestProto) req).hasSleepMs()) {
+        sleepMs = ((AllowSnapshotRequestProto) req).getSleepMs();
+      } else if (req instanceof DisallowSnapshotRequestProto && ((DisallowSnapshotRequestProto) req).hasSleepMs()) {
+        sleepMs = ((DisallowSnapshotRequestProto) req).getSleepMs();
+      } else if (req instanceof GetSnapshottableDirListingRequestProto && ((GetSnapshottableDirListingRequestProto) req).hasSleepMs()) {
+        sleepMs = ((GetSnapshottableDirListingRequestProto) req).getSleepMs();
+      } else if (req instanceof GetSnapshotDiffReportRequestProto && ((GetSnapshotDiffReportRequestProto) req).hasSleepMs()) {
+        sleepMs = ((GetSnapshotDiffReportRequestProto) req).getSleepMs();
+      } else if (req instanceof GetSnapshotDiffReportListingRequestProto && ((GetSnapshotDiffReportListingRequestProto) req).hasSleepMs()) {
+        sleepMs = ((GetSnapshotDiffReportListingRequestProto) req).getSleepMs();
+      }
+      if (sleepMs > 0) {
+        Thread.sleep(sleepMs);
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ServiceException(e);
+    }
+  }
+
   @Override
   public GetBlockLocationsResponseProto getBlockLocations(
       RpcController controller, GetBlockLocationsRequestProto req)
       throws ServiceException {
+    maybeSleep(req);
     try {
       LocatedBlocks b = server.getBlockLocations(req.getSrc(), req.getOffset(),
           req.getLength());
@@ -488,6 +544,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public CreateResponseProto create(RpcController controller,
       CreateRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       FsPermission masked = req.hasUnmasked() ?
           FsCreateModes.create(PBHelperClient.convert(req.getMasked()),
@@ -586,7 +643,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public AddBlockResponseProto addBlock(RpcController controller,
       AddBlockRequestProto req) throws ServiceException {
-    
+    maybeSleep(req);
     try {
       List<DatanodeInfoProto> excl = req.getExcludeNodesList();
       List<String> favor = req.getFavoredNodesList();
@@ -636,6 +693,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public CompleteResponseProto complete(RpcController controller,
       CompleteRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       boolean result = 
           server.complete(req.getSrc(), req.getClientName(),
@@ -675,6 +733,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public RenameResponseProto rename(RpcController controller,
       RenameRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       boolean result = server.rename(req.getSrc(), req.getDst());
       return RenameResponseProto.newBuilder().setResult(result).build();
@@ -686,6 +745,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public Rename2ResponseProto rename2(RpcController controller,
       Rename2RequestProto req) throws ServiceException {
+    maybeSleep(req);
     // resolve rename options
     ArrayList<Rename> optionList = new ArrayList<Rename>();
     if(req.getOverwriteDest()) {
@@ -723,6 +783,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public DeleteResponseProto delete(RpcController controller,
       DeleteRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       boolean result =  server.delete(req.getSrc(), req.getRecursive());
       return DeleteResponseProto.newBuilder().setResult(result).build();
@@ -734,6 +795,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public MkdirsResponseProto mkdirs(RpcController controller,
       MkdirsRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       FsPermission masked = req.hasUnmasked() ?
           FsCreateModes.create(PBHelperClient.convert(req.getMasked()),
@@ -750,6 +812,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public GetListingResponseProto getListing(RpcController controller,
       GetListingRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       DirectoryListing result = server.getListing(
           req.getSrc(), req.getStartAfter().toByteArray(),
@@ -811,6 +874,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public RenewLeaseResponseProto renewLease(RpcController controller,
       RenewLeaseRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       server.renewLease(req.getClientName(), req.getNamespacesList());
       return VOID_RENEWLEASE_RESPONSE;
@@ -1040,6 +1104,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public GetFileInfoResponseProto getFileInfo(RpcController controller,
       GetFileInfoRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       HdfsFileStatus result = server.getFileInfo(req.getSrc());
  
@@ -1274,6 +1339,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public CreateSnapshotResponseProto createSnapshot(RpcController controller,
       CreateSnapshotRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       final CreateSnapshotResponseProto.Builder builder
           = CreateSnapshotResponseProto.newBuilder();
@@ -1291,6 +1357,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public DeleteSnapshotResponseProto deleteSnapshot(RpcController controller,
       DeleteSnapshotRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       server.deleteSnapshot(req.getSnapshotRoot(), req.getSnapshotName());
       return VOID_DELETE_SNAPSHOT_RESPONSE;
@@ -1302,6 +1369,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public AllowSnapshotResponseProto allowSnapshot(RpcController controller,
       AllowSnapshotRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       server.allowSnapshot(req.getSnapshotRoot());
       return VOID_ALLOW_SNAPSHOT_RESPONSE;
@@ -1313,6 +1381,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public DisallowSnapshotResponseProto disallowSnapshot(RpcController controller,
       DisallowSnapshotRequestProto req) throws ServiceException {
+    maybeSleep(req);
     try {
       server.disallowSnapshot(req.getSnapshotRoot());
       return VOID_DISALLOW_SNAPSHOT_RESPONSE;
@@ -1324,6 +1393,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   @Override
   public RenameSnapshotResponseProto renameSnapshot(RpcController controller,
       RenameSnapshotRequestProto request) throws ServiceException {
+    maybeSleep(request);
     try {
       server.renameSnapshot(request.getSnapshotRoot(),
           request.getSnapshotOldName(), request.getSnapshotNewName());
@@ -1337,6 +1407,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   public GetSnapshottableDirListingResponseProto getSnapshottableDirListing(
       RpcController controller, GetSnapshottableDirListingRequestProto request)
       throws ServiceException {
+    maybeSleep(request);
     try {
       SnapshottableDirectoryStatus[] result = server
           .getSnapshottableDirListing();
@@ -1373,6 +1444,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
   public GetSnapshotDiffReportResponseProto getSnapshotDiffReport(
       RpcController controller, GetSnapshotDiffReportRequestProto request)
       throws ServiceException {
+    maybeSleep(request);
     try {
       SnapshotDiffReport report = server.getSnapshotDiffReport(
           request.getSnapshotRoot(), request.getFromSnapshot(),
@@ -1389,6 +1461,7 @@ public class ClientNamenodeProtocolServerSideTranslatorPB implements
       RpcController controller,
       GetSnapshotDiffReportListingRequestProto request)
       throws ServiceException {
+    maybeSleep(request);
     try {
       SnapshotDiffReportListing report = server
           .getSnapshotDiffReportListing(request.getSnapshotRoot(),
